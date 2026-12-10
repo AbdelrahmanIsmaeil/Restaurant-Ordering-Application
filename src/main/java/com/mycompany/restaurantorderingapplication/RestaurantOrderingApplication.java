@@ -6,7 +6,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 public class RestaurantOrderingApplication {
+import com.mycompany.restaurantorderingapplication.view.PaymentPanel;
+import javax.swing.JFrame;
 
+public class RestaurantOrderingApplication {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             UIManager.put("ComboBox.selectionBackground", new java.awt.Color(24, 24, 24));
@@ -19,5 +22,10 @@ public class RestaurantOrderingApplication {
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
         });
+        JFrame frame = new JFrame("Restaurant Ordering Application");
+        frame.add(new PaymentPanel());
+        frame.setSize(1184, 820);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setVisible(true);
     }
 }
