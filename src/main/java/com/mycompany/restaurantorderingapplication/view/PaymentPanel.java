@@ -81,6 +81,9 @@ public class PaymentPanel extends JPanel {
         amountDue.setBackground(SEL_BG);
         amountDue.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(OR), new EmptyBorder(14, 16, 14, 16)));
+        amountDue.setPreferredSize(new Dimension(0, 90));
+        amountDue.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+        amountDue.setMinimumSize(new Dimension(0, 90));
         amountDue.add(label("AMOUNT DUE", OR, 11, true), BorderLayout.NORTH);
         amountDue.add(dueValue, BorderLayout.CENTER);
 
@@ -89,7 +92,7 @@ public class PaymentPanel extends JPanel {
         cashInput.setForeground(WH);
         cashInput.setCaretColor(WH);
         cashInput.setBorder(new EmptyBorder(8, 2, 8, 8));
-        cashInput.setPreferredSize(new Dimension(100, 40));
+        cashInput.setPreferredSize(new Dimension(100, 44));
 
         JLabel egpPrefix = label("EGP", GR, 12, true);
         egpPrefix.setBorder(new EmptyBorder(0, 10, 0, 8));
@@ -97,11 +100,17 @@ public class PaymentPanel extends JPanel {
         cashInputRow.setBackground(IN);
         cashInputRow.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(LINE), new EmptyBorder(0, 0, 0, 0)));
+        cashInputRow.setPreferredSize(new Dimension(0, 44));
+        cashInputRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        cashInputRow.setMinimumSize(new Dimension(0, 44));
         cashInputRow.add(egpPrefix, BorderLayout.WEST);
         cashInputRow.add(cashInput, BorderLayout.CENTER);
 
         JPanel input = new JPanel(new BorderLayout(0, 7));
         input.setOpaque(false);
+        input.setPreferredSize(new Dimension(0, 82));
+        input.setMaximumSize(new Dimension(Integer.MAX_VALUE, 82));
+        input.setMinimumSize(new Dimension(0, 82));
         input.add(label("Cash Amount", GR, 11, false), BorderLayout.NORTH);
         input.add(cashInputRow, BorderLayout.CENTER);
         cashError.setVisible(false);
@@ -109,6 +118,9 @@ public class PaymentPanel extends JPanel {
 
         JPanel change = new JPanel(new GridLayout(2, 1, 0, 5));
         change.setOpaque(false);
+        change.setPreferredSize(new Dimension(0, 44));
+        change.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        change.setMinimumSize(new Dimension(0, 44));
         JPanel changeRow = new JPanel(new BorderLayout());
         changeRow.setOpaque(false);
         changeRow.add(label("Change due", WH, 12, false), BorderLayout.WEST);
