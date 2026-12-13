@@ -18,8 +18,6 @@ public class PaymentPanel extends JPanel {
     private final JTextField cashInput = new JTextField();
     private final JLabel cashError = label("", OR, 10, false);
     private JPanel cashInputRow;
-    private double subtotal;
-    private double packagingFee;
     private double total;
 
     public PaymentPanel() {
@@ -208,8 +206,6 @@ public class PaymentPanel extends JPanel {
     }
 
     public void setOrderData(Object[][] rows, double subtotal, double packagingFee) {
-        this.subtotal = subtotal;
-        this.packagingFee = packagingFee;
         this.total = subtotal + packagingFee;
         summaryModel.setRowCount(0);
         for (Object[] row : rows) {
