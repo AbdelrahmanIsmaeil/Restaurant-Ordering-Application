@@ -8,25 +8,27 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
 public class OrderPanel extends JPanel {
-    private final Map<String, Double> m1 = Map.of("Burger", 100.0, "Pizza", 140.0, "Chicken", 130.0),
+    private final Map<String, Double> m1 = Map.of("None", 0.0, "Burger", 100.0, "Pizza", 140.0, "Chicken", 130.0),
             m2 = Map.of("None", 0.0, "Fries", 35.0, "Wedges", 40.0),
-            m3 = Map.of("Juice", 25.0, "Cola", 20.0, "Water", 10.0);
-    private final JComboBox<String> c1 = cb(m1, "Burger"), c2 = cb(m2, "None"), c3 = cb(m3, "Juice");
-    private final JSpinner s1 = sp(2, true), s2 = sp(1, false), s3 = sp(1, true);
-    private final JCheckBox ex1 = chk("Extra Sauce", true), ex2 = chk("Extra Cheese", false);
-    private final JRadioButton r1 = rad("Dine-in", false), r2 = rad("Takeaway", true);
+            m3 = Map.of("None", 0.0, "Juice", 25.0, "Cola", 20.0, "Water", 10.0);
+    private final JComboBox<String> c1 = cb(m1, "None"), c2 = cb(m2, "None"), c3 = cb(m3, "None");
+    private final JSpinner s1 = sp(1, false), s2 = sp(1, false), s3 = sp(1, false);
+    private final JCheckBox ex1 = chk("Extra Sauce", false), ex2 = chk("Extra Cheese", false);
+    private final JRadioButton r1 = rad("Dine-in", true), r2 = rad("Takeaway", false);
+    private final ButtonGroup orderTypeGroup = new ButtonGroup();
     private final DefaultTableModel tm = new DefaultTableModel(new String[] { "ITEM", "QTY", "AMOUNT" }, 0);
     private final JLabel sub = lb("", WH, 12), fee = lb("", WH, 12), tot = lb("", OR, 18);
+    private Runnable onReviewOrder;
+    private JButton reviewButton;
+    private JLabel reviewHint;
+    private JLabel emptyItemsMessage;
 
     public OrderPanel() {
         setLayout(new BorderLayout());
         setBackground(BG);
-        new ButtonGroup() {
-            {
-                add(r1);
-                add(r2);
-            }
-        };
+        orderTypeGroup.add(r1);
+        orderTypeGroup.add(r2);
+        r1.setSelected(true);
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 28, 14));
         bar.setBackground(BG);
         bar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, LINE));
@@ -58,6 +60,64 @@ public class OrderPanel extends JPanel {
         add(top, BorderLayout.NORTH);
         add(grid, BorderLayout.CENTER);
         upd();
+    }
+
+    public void setOnReviewOrder(Runnable action) {
+        onReviewOrder = action;
+    }
+
+    public void resetOrder() {
+        c1.setSelectedItem("None");
+        c2.setSelectedItem("None");
+        c3.setSelectedItem("None");
+        s1.setValue(1);
+        s2.setValue(1);
+        s3.setValue(1);
+        ex1.setSelected(false);
+        ex2.setSelected(false);
+        r1.setSelected(true);
+        upd();
+    }
+
+    public Object[][] getOrderRows() {
+        Object[][] rows = new Object[tm.getRowCount()][3];
+        for (int i = 0; i < tm.getRowCount(); i++) {
+            rows[i][0] = tm.getValueAt(i, 0);
+            rows[i][1] = tm.getValueAt(i, 1);
+            rows[i][2] = tm.getValueAt(i, 2);
+        }
+        return rows;
+    }
+
+    public double getSubtotal() {
+        return parseAmount(sub.getText());
+    }
+
+    public double getPackagingFee() {
+        return parseAmount(fee.getText());
+    }
+
+    public double getTotal() {
+        return getSubtotal() + getPackagingFee();
+    }
+
+    public String getOrderType() {
+        return r2.isSelected() ? "Takeaway" : "Dine-in";
+    }
+
+    public String getExtrasText() {
+        java.util.List<String> extras = new java.util.ArrayList<>();
+        if (ex1.isSelected()) extras.add("Extra Sauce x 1");
+        if (ex2.isSelected()) extras.add("Extra Cheese x 1");
+        return extras.isEmpty() ? "None" : String.join(", ", extras);
+    }
+
+    private double parseAmount(String text) {
+        try {
+            return Double.parseDouble(text.replace("EGP", "").trim());
+        } catch (NumberFormatException ex) {
+            return 0.0;
+        }
     }
 
     private JPanel left() {
@@ -130,54 +190,89 @@ public class OrderPanel extends JPanel {
         JScrollPane sp = new JScrollPane(tbl);
         sp.getViewport().setBackground(CARD);
         sp.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, LINE));
-        JPanel f = new JPanel(new GridLayout(4, 2, 8, 8));
-        f.setOpaque(false);
-        f.add(lb("Subtotal", GR, 12));
-        f.add(sub);
-        f.add(lb("Packaging fee", GR, 12));
-        f.add(fee);
-        f.add(lb("Total", WH, 15));
-        f.add(tot);
+        JPanel tableArea = new JPanel(new GridBagLayout());
+        tableArea.setOpaque(false);
+        GridBagConstraints tableConstraints = new GridBagConstraints();
+        tableConstraints.gridx = 0;
+        tableConstraints.gridy = 0;
+        tableConstraints.weightx = 1;
+        tableConstraints.weighty = 1;
+        tableConstraints.fill = GridBagConstraints.BOTH;
+        tableArea.add(sp, tableConstraints);
+        emptyItemsMessage = lb("No items selected yet", GR, 11);
+        GridBagConstraints messageConstraints = new GridBagConstraints();
+        messageConstraints.gridx = 0;
+        messageConstraints.gridy = 0;
+        messageConstraints.anchor = GridBagConstraints.FIRST_LINE_START;
+        messageConstraints.insets = new Insets(40, 10, 0, 0);
+        tableArea.add(emptyItemsMessage, messageConstraints);
+        JPanel totals = new JPanel(new GridLayout(3, 2, 8, 8));
+        totals.setOpaque(false);
+        totals.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, LINE), new EmptyBorder(10, 0, 4, 0)));
+        totals.add(lb("Subtotal", GR, 12));
+        totals.add(sub);
+        totals.add(lb("Packaging fee", GR, 12));
+        totals.add(fee);
+        totals.add(lb("Total", WH, 15));
+        totals.add(tot);
         JButton rst = new JButton("Reset"), rev = new JButton("Review Order");
+        reviewButton = rev;
+        reviewHint = lb("Select at least one menu item to continue", GR, 10);
         styleOutlineButton(rst);
         stylePrimaryButton(rev);
-        rst.addActionListener(e -> {
-            c1.setSelectedItem("Burger");
-            c2.setSelectedItem("None");
-            c3.setSelectedItem("Juice");
-            s1.setValue(2);
-            s2.setValue(1);
-            s3.setValue(1);
-            ex1.setSelected(true);
-            ex2.setSelected(false);
-            r2.setSelected(true);
-            upd();
+        rst.addActionListener(e -> resetOrder());
+        rev.addActionListener(e -> {
+            if (onReviewOrder != null) {
+                onReviewOrder.run();
+            } else {
+                JOptionPane.showMessageDialog(this,
+                        "Type: " + (r2.isSelected() ? "Takeaway" : "Dine-in") + "\nTotal: " + tot.getText());
+            }
         });
-        rev.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "Type: " + (r2.isSelected() ? "Takeaway" : "Dine-in") + "\nTotal: " + tot.getText()));
-        f.add(rst);
-        f.add(rev);
+        JPanel buttons = new JPanel(new GridLayout(1, 2, 8, 0));
+        buttons.setOpaque(false);
+        rst.setPreferredSize(new Dimension(0, 38));
+        rev.setPreferredSize(new Dimension(0, 38));
+        buttons.add(rst);
+        buttons.add(rev);
+        JPanel f = new JPanel();
+        f.setOpaque(false);
+        f.setLayout(new BoxLayout(f, BoxLayout.Y_AXIS));
+        f.add(totals);
+        f.add(Box.createVerticalStrut(8));
+        f.add(buttons);
+        f.add(Box.createVerticalStrut(8));
+        f.add(reviewHint);
         p.add(lb("Order summary", WH, 15), BorderLayout.NORTH);
-        p.add(sp, BorderLayout.CENTER);
+        p.add(tableArea, BorderLayout.CENTER);
         p.add(f, BorderLayout.SOUTH);
         return p;
     }
 
     private void upd() {
-        s2.setEnabled(!"None".equals(c2.getSelectedItem()));
+        boolean hasMain = hasSelection(c1);
+        boolean hasSide = hasSelection(c2);
+        boolean hasDrink = hasSelection(c3);
+        boolean hasItems = hasMain || hasSide || hasDrink;
+        setSpinnerEnabled(s1, hasMain);
+        setSpinnerEnabled(s2, hasSide);
+        setSpinnerEnabled(s3, hasDrink);
+        ex1.setEnabled(hasItems);
+        ex2.setEnabled(hasItems);
         tm.setRowCount(0);
         double x = row((String) c1.getSelectedItem(), (int) s1.getValue(), m1)
                 + row((String) c2.getSelectedItem(), (int) s2.getValue(), m2)
                 + row((String) c3.getSelectedItem(), (int) s3.getValue(), m3);
-        if (ex1.isSelected()) {
+        if (hasItems && ex1.isSelected()) {
             tm.addRow(new Object[] { "Extra Sauce", 1, "EGP 10.00" });
             x += 10;
         }
-        if (ex2.isSelected()) {
+        if (hasItems && ex2.isSelected()) {
             tm.addRow(new Object[] { "Extra Cheese", 1, "EGP 20.00" });
             x += 20;
         }
-        double y = r2.isSelected() ? 10.0 : 0.0;
+        double y = hasItems && r2.isSelected() ? 10.0 : 0.0;
         sub.setText(String.format("EGP %.2f", x));
         fee.setText(String.format("EGP %.2f", y));
         tot.setText(String.format("EGP %.2f", x + y));
@@ -185,6 +280,27 @@ public class OrderPanel extends JPanel {
             boolean sel = b.isSelected();
             b.setBackground(sel ? SEL_BG : IN);
             b.setBorder(optionBorder(sel));
+        }
+        if (reviewButton != null) reviewButton.setEnabled(hasItems);
+        if (reviewHint != null) reviewHint.setVisible(!hasItems);
+        if (emptyItemsMessage != null) emptyItemsMessage.setVisible(!hasItems);
+    }
+
+    private boolean hasSelection(JComboBox<String> box) {
+        return box.getSelectedItem() != null && !"None".equals(box.getSelectedItem());
+    }
+
+    private void setSpinnerEnabled(JSpinner spinner, boolean enabled) {
+        spinner.setEnabled(enabled);
+        if (spinner.getEditor() instanceof JSpinner.DefaultEditor editor) {
+            editor.getTextField().setEnabled(enabled);
+            editor.getTextField().setForeground(enabled ? WH : GR);
+        }
+        for (Component component : spinner.getComponents()) {
+            if (component instanceof JButton button) {
+                button.setEnabled(enabled);
+                button.setForeground(enabled ? WH : GR);
+            }
         }
     }
 
@@ -252,7 +368,7 @@ public class OrderPanel extends JPanel {
     }
 
     private JCheckBox chk(String t, boolean v) {
-        JCheckBox c = new JCheckBox(t, toggleIcon(false, v));
+        JCheckBox c = new JCheckBox(t, toggleIcon(false, false));
         c.setSelectedIcon(toggleIcon(false, true));
         c.setSelected(v);
         c.setForeground(WH);
@@ -263,7 +379,7 @@ public class OrderPanel extends JPanel {
     }
 
     private JRadioButton rad(String t, boolean v) {
-        JRadioButton r = new JRadioButton(t, toggleIcon(true, v));
+        JRadioButton r = new JRadioButton(t, toggleIcon(true, false));
         r.setSelectedIcon(toggleIcon(true, true));
         r.setSelected(v);
         r.setForeground(WH);
@@ -272,4 +388,5 @@ public class OrderPanel extends JPanel {
         r.addActionListener(e -> upd());
         return r;
     }
+
 }

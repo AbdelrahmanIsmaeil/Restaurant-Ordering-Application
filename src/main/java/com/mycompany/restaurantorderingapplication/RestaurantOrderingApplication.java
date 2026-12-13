@@ -7,8 +7,6 @@ import com.mycompany.restaurantorderingapplication.view.ReceiptPanel;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
-import java.awt.FlowLayout;
-import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -26,29 +24,35 @@ public class RestaurantOrderingApplication {
             PaymentPanel paymentPanel = new PaymentPanel();
             ReceiptPanel receiptPanel = new ReceiptPanel();
 
-            receiptPanel.setOnNewOrder(() -> cards.show(container, "ORDER"));
+            receiptPanel.setOnNewOrder(() -> {
+                orderPanel.resetOrder();
+                cards.show(container, "ORDER");
+            });
+            orderPanel.setOnReviewOrder(() -> {
+                paymentPanel.setOrderData(
+                        orderPanel.getOrderRows(),
+                        orderPanel.getSubtotal(),
+                        orderPanel.getPackagingFee());
+                cards.show(container, "PAYMENT");
+            });
+            paymentPanel.setOnBack(() -> cards.show(container, "ORDER"));
+            paymentPanel.setOnConfirmPayment(() -> {
+                receiptPanel.setData(
+                        "87042",
+                        orderPanel.getOrderRows(),
+                        orderPanel.getExtrasText(),
+                        orderPanel.getOrderType(),
+                        orderPanel.getSubtotal(),
+                        orderPanel.getPackagingFee(),
+                        paymentPanel.getPaidCash());
+                cards.show(container, "RECEIPT");
+            });
 
             container.add(orderPanel, "ORDER");
             container.add(paymentPanel, "PAYMENT");
             container.add(receiptPanel, "RECEIPT");
 
-            JPanel navBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
-            navBar.setBackground(new Color(18, 18, 18));
-
-            JButton bOrder = new JButton("Order");
-            JButton bPay = new JButton("Payment");
-            JButton bReceipt = new JButton("Receipt");
-
-            bOrder.addActionListener(e -> cards.show(container, "ORDER"));
-            bPay.addActionListener(e -> cards.show(container, "PAYMENT"));
-            bReceipt.addActionListener(e -> cards.show(container, "RECEIPT"));
-
-            navBar.add(bOrder);
-            navBar.add(bPay);
-            navBar.add(bReceipt);
-
             JPanel root = new JPanel(new BorderLayout());
-            root.add(navBar, BorderLayout.NORTH);
             root.add(container, BorderLayout.CENTER);
 
             JFrame frame = new JFrame("Restaurant Ordering App");
@@ -56,9 +60,8 @@ public class RestaurantOrderingApplication {
             frame.setContentPane(root);
             frame.setSize(1184, 820);
             frame.setLocationRelativeTo(null);
+            cards.show(container, "ORDER");
             frame.setVisible(true);
-
-            cards.show(container, "RECEIPT");
         });
     }
 }
