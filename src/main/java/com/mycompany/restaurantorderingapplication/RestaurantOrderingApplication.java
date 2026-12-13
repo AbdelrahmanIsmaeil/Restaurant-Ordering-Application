@@ -1,14 +1,11 @@
 package com.mycompany.restaurantorderingapplication;
 
 import com.mycompany.restaurantorderingapplication.view.OrderPanel;
+import com.mycompany.restaurantorderingapplication.view.PaymentPanel;
+
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-
-public class RestaurantOrderingApplication {
-import com.mycompany.restaurantorderingapplication.view.PaymentPanel;
-import javax.swing.JFrame;
-
 public class RestaurantOrderingApplication {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
