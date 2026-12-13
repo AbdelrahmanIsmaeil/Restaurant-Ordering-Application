@@ -245,7 +245,7 @@ public class PaymentPanel extends JPanel {
     }
 
     private void showCashError() {
-        cashError.setText("Insufficient cash. Enter at least " + String.format("EGP %.2f", total));
+        cashError.setText("Insufficient cash Please Enter at least " + String.format("EGP %.2f", total));
         cashError.setVisible(true);
         cashInputRow.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(OR), new EmptyBorder(0, 0, 0, 0)));
@@ -260,14 +260,6 @@ public class PaymentPanel extends JPanel {
                 BorderFactory.createLineBorder(LINE), new EmptyBorder(0, 0, 0, 0)));
         revalidate();
         repaint();
-    }
-
-    private void addTotal(JPanel panel, String title, String value, Color titleColor, int titleSize,
-            Color valueColor, int valueSize) {
-        panel.add(label(title, titleColor, titleSize, true));
-        JLabel amount = label(value, valueColor, valueSize, true);
-        amount.setHorizontalAlignment(SwingConstants.RIGHT);
-        panel.add(amount);
     }
 
     private JPanel card() {
